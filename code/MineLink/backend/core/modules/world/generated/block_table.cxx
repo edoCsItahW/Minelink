@@ -18,7 +18,7 @@
 export module world:block_table;
 
 import std;
-import :registry.decl;
+import :registry;
 
 export namespace minelink::world {
 

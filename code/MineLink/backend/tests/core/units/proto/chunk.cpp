@@ -57,6 +57,10 @@ public:
         } while (raw != 0);
     }
 
+    void append(std::span<const std::byte> other) {
+        data_.insert(data_.end(), other.begin(), other.end());
+    }
+
 private:
     std::vector<std::byte> data_;
 };
@@ -158,32 +162,36 @@ TEST(SectionDecode, BiomeDirectIsSkipped) {
     for (int i = 0; i < 410; ++i) buf.u64(0);
 
     Buf column;
-    column.varint(2);  // section 数
     // 把 buf 内容拼过来（Buf 没有裸拷贝接口，按字节复制）
     const auto raw = buf.bytes();
     for (auto byte : raw) column.u8(std::to_integer<std::uint8_t>(byte));
 
     ChunkColumn chunk;
-    ASSERT_TRUE(chunk.decode(0, 0, column.bytes()));
+    ASSERT_TRUE(chunk.decode(0, 0, column.bytes(), Dimension{0, 32}));
     ASSERT_EQ(chunk.sectionCount(), 2u);
     EXPECT_EQ(chunk.blockState(0, 0, 0), 1u);    // 第一个 section
     EXPECT_EQ(chunk.blockState(0, 16, 0), 1u);   // 第二个 section（y = 16 落到 section 1）
 }
 
 TEST(MapChunk, AppliesToWorldModel) {
-    // 包体：chunkX、chunkZ、heightmaps(NBT 空 compound)、dataLength、sections
+    // 包体：chunkX、chunkZ、heightmaps（anonymousNbt 空 compound）、dataLength、sections、
+    // block entities、4 个 light mask、2 个 light 数组计数。
+    Buf sections;
+    putSingleValuedSection(sections, 1);  // 整列 stone
+
     Buf packet;
     packet.i32(-1);     // chunkX = -1
     packet.i32(0);      // chunkZ = 0
     packet.u8(10);      // TAG_Compound
-    packet.u16(0);      // 空名字
-    packet.u8(0);       // TAG_End
-    packet.varint(64);  // dataLength（本实现只做合理性检查）
+    packet.u8(0);       // TAG_End（anonymous NBT，没有根名字）
+    packet.varint(static_cast<std::int32_t>(sections.bytes().size()));
+    packet.append(sections.bytes());
+    packet.varint(0);   // block entities 数量
+    for (int i = 0; i < 4; ++i) packet.varint(0);  // 4 个 light mask
+    packet.varint(0);   // sky light 数组数
+    packet.varint(0);   // block light 数组数
 
-    packet.varint(1);   // section 数
-    putSingleValuedSection(packet, 1);  // 整列 stone
-
-    WorldModel world{-64};
+    WorldModel world{Dimension{-64, 16}};
     ASSERT_TRUE(world.applyChunk(packet.bytes()));
     ASSERT_EQ(world.chunkCount(), 1u);
     EXPECT_TRUE(world.hasChunk(-1, 0));
@@ -196,8 +204,8 @@ TEST(MapChunk, AppliesToWorldModel) {
     EXPECT_EQ(world.blockState(16, -64, 0), 0u);
     EXPECT_EQ(world.blockName(16, -64, 0), "air");
 
-    // 超出 section 范围的 y → 空气
-    EXPECT_EQ(world.blockState(-1, 100, 0), 0u);
+    // 超出维度高度（minY -64 + height 16 = -48）→ 空气
+    EXPECT_EQ(world.blockState(-1, -48, 0), 0u);
 }
 
 TEST(RegistryLookup, KnownAndUnknownStates) {

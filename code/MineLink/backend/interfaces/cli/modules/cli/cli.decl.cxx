@@ -22,9 +22,15 @@ export namespace minelink::cli {
 
     namespace detail {
 
+        /// @brief 类型名 → 命令键（WorldGetCmd → "worldget"），用于匹配。
         consteval std::string_view toCommandName(std::meta::info type);
 
+        /// @brief 类型名 → 命令显示名（WorldGetCmd → "world get"），用于 usage/help。
+        consteval std::string_view toCommandDisplay(std::meta::info type);
+
         consteval auto makeCommandNames();
+
+        consteval auto makeCommandDisplay();
 
     }  // namespace detail
 
