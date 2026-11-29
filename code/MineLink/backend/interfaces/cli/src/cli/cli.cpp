@@ -15,13 +15,16 @@
  * */
 module cli;
 
+import std;
+
 namespace minelink::cli {
 
     void printUsage() {
         std::println("Usage: minelink <command> [options] [args...]");
         std::println("Commands: ");
 
-        for (auto name : detail::command_names_v)
+        // 显示名带空格（world get / bot say），匹配键不带（见 runCommand）。
+        for (auto name : detail::command_display_v)
             std::println(" {}", name);
     }
 
@@ -66,10 +69,18 @@ namespace minelink::cli {
         }
 
         const std::string_view rawCommand = tokens[0];
-        // const std::string_view command = resolveAlias(rawCommand);
         const auto rest = tokens.subspan(1);
 
+        // 先按单词命令匹配（async），失败再拼两词命令（world get → "worldget"）。
         if (auto result = dispatch<CommandVariant>(rawCommand, rest)) return *result;
+
+        if (tokens.size() >= 2) {
+            std::string joined{tokens[0]};
+
+            joined += tokens[1];
+
+            if (auto result = dispatch<CommandVariant>(joined, tokens.subspan(2))) return *result;
+        }
 
         std::println("unknown command: {}", rawCommand);
 

@@ -15,22 +15,49 @@
  * */
 export module cli:cli.impl;
 
-import :cli.decl;
-import :cli.commands;
 import :args;
+import :cli.decl;
+import :cli_commands;
 
 export namespace minelink::cli {
 
     namespace detail {
 
-        consteval std::string_view toCommandName(std::meta::info type) {
+        /// @brief 类型名 → 显示名：去掉 `Cmd` 后缀、按驼峰断开、全小写。
+        /// @details `WorldGetCmd` → `"world get"`；`AsyncCmd` → `"async"`。
+        consteval std::string_view toCommandDisplay(std::meta::info type) {
             std::string_view name = std::meta::identifier_of(type);
 
             if (name.size() > 3 && name.ends_with("Cmd")) name = name.substr(0, name.size() - 3);
 
             char buf[64];
+            std::size_t n     = 0;
+            bool        first = true;
+
+            for (char c : name) {
+                if (c >= 'A' && c <= 'Z') {
+                    if (!first) buf[n++] = ' ';
+
+                    buf[n++] = static_cast<char>(c - 'A' + 'a');
+                } else
+                    buf[n++] = c;
+
+                first = false;
+            }
+
+            return std::define_static_string(std::string_view{buf, n});
+        }
+
+        /// @brief 类型名 → 命令键：显示名去掉空格（`"world get"` → `"worldget"`）。
+        consteval std::string_view toCommandName(std::meta::info type) {
+            const std::string_view display = toCommandDisplay(type);
+
+            char buf[64];
             std::size_t n = 0;
-            for (char c : name) buf[n++] = (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+
+            for (char c : display)
+                if (c != ' ') buf[n++] = c;
+
             return std::define_static_string(std::string_view{buf, n});
         }
 
@@ -49,7 +76,21 @@ export namespace minelink::cli {
             return names;
         }
 
+        consteval auto makeCommandDisplay() {
+            constexpr auto variant = std::meta::dealias(^^CommandVariant);
+            constexpr auto args    = std::define_static_array(std::meta::template_arguments_of(variant));
+            constexpr std::size_t N = args.size();
+
+            std::array<std::string_view, N> names{};
+
+            for (std::size_t i = 0; i < N; ++i) names[i] = toCommandDisplay(args[i]);
+
+            return names;
+        }
+
         inline constexpr auto command_names_v = makeCommandNames();
+
+        inline constexpr auto command_display_v = makeCommandDisplay();
 
 
     }  // namespace detail

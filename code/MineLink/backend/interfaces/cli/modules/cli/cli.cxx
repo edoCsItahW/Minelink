@@ -15,7 +15,8 @@
  * */
 export module cli;
 
+export import :args;
 export import :cli.decl;
 export import :cli.impl;
-export import :cli.commands;
-export import :args;
+export import :cli_session;
+export import :cli_commands;

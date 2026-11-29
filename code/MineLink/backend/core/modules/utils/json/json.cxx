@@ -15,10 +15,8 @@
  * */
 export module utils:json;
 
-export import :json.annotation;
-export import :json.codec.decl;
-export import :json.codec.impl;
-export import :json.reflect.decl;
-export import :json.reflect.impl;
-export import :json.value.decl;
-export import :json.value.impl;
+export import :json_codec;
+export import :json_value;
+export import :json_parse;
+export import :json_reflect;
+export import :json_annotation;

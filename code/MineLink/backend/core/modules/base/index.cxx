@@ -15,4 +15,4 @@
  * */
 export module base;
 
-export import :error;
+export import :exception;
