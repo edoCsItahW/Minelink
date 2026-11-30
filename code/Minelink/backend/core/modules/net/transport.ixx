@@ -6,14 +6,14 @@
 // permission, please contact the author: edocsitahw@qq.com
 
 /**
- * @file transport.decl.ixx
+ * @file transport.ixx
  * @author edocsitahw
  * @version 1.1
  * @date 2026/11/16 13:37
  * @brief
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-export module net:transport.decl;
+export module net:transport;
 
 import std;
 import base;
@@ -38,6 +38,8 @@ export namespace minelink::net {
         [[nodiscard]] virtual bool writeAll(std::span<const std::byte> data) = 0;
 
         [[nodiscard]] virtual bool discard(std::size_t n) = 0;
+
+        virtual void shutdownSend() noexcept;
 
         virtual void close() noexcept = 0;
     };

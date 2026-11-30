@@ -15,5 +15,5 @@
  * */
 export module net;
 
-export import :transport.decl;
-export import :socket.decl;
+export import :socket;
+export import :transport;

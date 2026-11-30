@@ -28,8 +28,9 @@ export namespace minelink::cli {
         char character;
     };
 
+    template<std::size_t N>
     struct help {
-        const char* text;
+        const char text[N];
     };
 
 }  // namespace minelink::cli

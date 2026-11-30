@@ -6,8 +6,8 @@
 // permission, please contact the author: edocsitahw@qq.com
 
 /**
- * @file main.cpp 
- * @author edocsitahw 
+ * @file main.cpp
+ * @author edocsitahw
  * @version 1.1
  * @date 2026/11/15 16:28
  * @brief
@@ -20,8 +20,7 @@ int main(int argc, char** argv) {
     std::vector<std::string_view> tokens;
     tokens.reserve(static_cast<std::size_t>(argc > 0 ? argc - 1 : 0));
 
-    for (int i = 1; i < argc; ++i)
-        tokens.emplace_back(argv[i]);
+    for (int i = 1; i < argc; ++i) tokens.emplace_back(argv[i]);
 
     return minelink::cli::runCommand(tokens);
 }

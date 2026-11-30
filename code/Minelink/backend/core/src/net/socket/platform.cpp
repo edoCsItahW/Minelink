@@ -257,6 +257,14 @@ namespace minelink::net {
             if (handle >= 0) closeSocket(static_cast<NativeSocket>(handle));
         }
 
+        void mlnSocketShutdown(std::intptr_t handle) {
+#ifdef _WIN32
+            if (handle >= 0) ::shutdown(static_cast<NativeSocket>(handle), SD_SEND);
+#else
+            if (handle >= 0) ::shutdown(static_cast<NativeSocket>(handle), SHUT_WR);
+#endif
+        }
+
         bool mlnSocketRuntimeInit() {
 #ifdef _WIN32
             WSADATA data{};

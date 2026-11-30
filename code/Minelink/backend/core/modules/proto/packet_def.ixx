@@ -10,20 +10,7 @@
  * @author edocsitahw
  * @version 1.1
  * @date 2026/11/28 16:15
- * @brief 扁平报文的声明：字段顺序即协议顺序。
- * @details **写声明前先看这张 wire 类型对照表**（坑都在这里）：
- *
- *          | C++ 类型 | 线上编码 | 典型字段 |
- *          |---|---|---|
- *          | `std::int32_t` | **VarInt** | 压缩阈值、teleport id、批量大小、food |
- *          | `std::uint8_t/16/32/64` | 定长大端 | entityId(定长 i32)、端口、flags |
- *          | `std::int64_t` | **VarLong** | 只用于 VarLong 字段 |
- *          | `float` / `double` | 定长大端 | 坐标、朝向、生命 |
- *          | `bool` | 1 字节 | — |
- *          | **定长 Long（8 字节 i64）** | **没有对应类型** → 必须手写 | Keep Alive |
- *
- *          定长 Long 之所以没有类型：`std::int64_t` 已被 VarLong 占用。这类包
- *          （目前只有 Keep Alive）在 `session/state.cpp` 里用 `readLong` / `writeLong` 手写。
+ * @brief
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
 export module protocol:packet_def;
@@ -39,11 +26,6 @@ export namespace minelink::protocol {
             struct set_compression {
                 std::int32_t threshold{};
             };
-
-            // 注意：Keep Alive 的 ID 是**定长 8 字节 Long**，而本工程的 wire 层把
-            // `std::int64_t` 映射到 VarLong（见 `varlong.decl.cxx`），所以它**不能**声明在这里，
-            // 否则会被编码成 1–10 字节。它的编解码在 `session/state.cpp` 里手写，用
-            // `readLong` / `writeLong`。
 
             struct update_health {
                 float health{};
@@ -65,18 +47,15 @@ export namespace minelink::protocol {
                 std::int32_t batch_size{};
             };
 
-            /// @brief login/config 的断开：reason 是 String。
-            /// @note `std::string_view` 指向调用的 body 缓冲，只在本次 step 内有效。
             struct disconnect {
                 std::string_view reason{};
             };
 
-            /// @brief play 0x1B：reason 是 **anonymousNbt 文本组件**，不是 String。
-            /// @details 用 `disconnect` 去解它会把 NBT 的类型字节当 VarInt 长度读，
-            ///          断线原因变成空或乱码。这里先只声明"有这个包"，不解字段。
-            /// TODO: 把 `world` 的 `skipNbtPayload` 上移到 `protocol:nbt` 后，解析其中的
-            ///       `text` 字段（Compound → TAG_String "text"，或顶层 TAG_String）。
             struct kick_disconnect {};
+
+            struct acknowledge_player_digging {
+                std::int32_t sequence{};
+            };
 
         }  // namespace s2c
 
@@ -92,7 +71,39 @@ export namespace minelink::protocol {
                 double z{};
                 float yaw{};
                 float pitch{};
-                std::uint8_t flags{};
+                bool on_ground{};
+            };
+
+            struct look {
+                float yaw{};
+                float pitch{};
+                bool on_ground{};
+            };
+
+            struct flying {
+                bool on_ground{};
+            };
+
+            struct block_dig {
+                std::int32_t status{};
+                std::uint64_t position{};
+                std::uint8_t face{};
+                std::int32_t sequence{};
+            };
+
+            struct held_item_slot {
+                std::uint16_t slot{};
+            };
+
+            struct block_place {
+                std::int32_t hand{};
+                std::uint64_t position{};
+                std::int32_t face{};
+                float cursor_x{};
+                float cursor_y{};
+                float cursor_z{};
+                bool inside_block{};
+                std::int32_t sequence{};
             };
 
             struct client_information {

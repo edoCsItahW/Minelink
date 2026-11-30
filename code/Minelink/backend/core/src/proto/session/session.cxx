@@ -6,8 +6,8 @@
 // permission, please contact the author: edocsitahw@qq.com
 
 /**
- * @file session.cxx 
- * @author edocsitahw 
+ * @file session.cxx
+ * @author edocsitahw
  * @version 1.1
  * @date 2026/11/28 16:24
  * @brief
@@ -36,8 +36,8 @@ namespace minelink::protocol {
             if (!writeLong(current, end, timestampMillis)) return 0;
             if (!writeLong(current, end, std::int64_t{0})) return 0;  // salt
 
-            if (!wire_write(current, end, false)) return 0;             // has signature
-            if (!wire_write(current, end, std::int32_t{0})) return 0;   // message count
+            if (!wire_write(current, end, false)) return 0;            // has signature
+            if (!wire_write(current, end, std::int32_t{0})) return 0;  // message count
 
             for (int i = 0; i < 3; ++i) {  // 20 bit 应答位图
                 if (current == end) return 0;
@@ -51,14 +51,16 @@ namespace minelink::protocol {
 
     class LoginSession::Sink final : public OutboundSink {
     public:
-        Sink(net::IConnection& connection, FrameCodec& frame, std::vector<std::byte>& scratch) noexcept
+        Sink(
+            net::IConnection& connection, FrameCodec& frame, std::vector<std::byte>& scratch
+        ) noexcept
             : connection_(connection)
             , frame_(frame)
             , scratch_(scratch) {}
 
         [[nodiscard]] bool send(
             std::int32_t id, std::span<const std::byte> body
-        ) noexcept override {
+        ) override {
             const std::size_t size =
                 frame_.encode(id, body, std::span<std::byte>{scratch_.data(), scratch_.size()});
 
@@ -68,9 +70,9 @@ namespace minelink::protocol {
         }
 
     private:
-        net::IConnection&        connection_;
-        FrameCodec&              frame_;
-        std::vector<std::byte>&  scratch_;
+        net::IConnection& connection_;
+        FrameCodec& frame_;
+        std::vector<std::byte>& scratch_;
     };
 
     LoginSession::LoginSession(net::IConnection& connection, LoginOptions options)
@@ -81,15 +83,17 @@ namespace minelink::protocol {
         context_.options = std::move(options);
     }
 
-    LoginSession::~LoginSession() { connection_.close(); }
+    LoginSession::~LoginSession() {
+        if (context_.current == SessionPhase::Play) closeGracefully(std::chrono::milliseconds{300});
+
+        connection_.close();
+    }
 
     void LoginSession::setPacketHandler(PacketHandler handler) {
         packetHandler_ = std::move(handler);
     }
 
-    void LoginSession::setEventHandler(EventHandler handler) {
-        eventHandler_ = std::move(handler);
-    }
+    void LoginSession::setEventHandler(EventHandler handler) { eventHandler_ = std::move(handler); }
 
     bool LoginSession::start() {
         context_.now = std::chrono::steady_clock::now();
@@ -119,7 +123,7 @@ namespace minelink::protocol {
 
             return fail(
                 received.error() == NetError::Closed ? SessionFailure::PeerClosed
-                                                          : SessionFailure::ReadFailed
+                                                     : SessionFailure::ReadFailed
             );
         }
 
@@ -159,6 +163,14 @@ namespace minelink::protocol {
         );
     }
 
+    bool LoginSession::send(v1_20_4::play_c2s id, std::span<const std::byte> body) {
+        // 只在 Play 阶段放行：在 Configuration/Login 阶段发 play 的包 ID，
+        // 服务端会按当时的枚举表解释，轻则当成未知包、重则踢人。
+        if (context_.current != SessionPhase::Play) return false;
+
+        return sink_->send(v1_20_4::idOf(id), body);
+    }
+
     bool LoginSession::drain() {
         for (;;) {
             std::size_t consumed = 0;
@@ -188,7 +200,10 @@ namespace minelink::protocol {
         // --dumpPackets：在这里打印才看得到**全部**入站包（内部处理的 keep_alive/position
         // 不会进 packetHandler，只在 handler 里打印会漏掉它们）。
         if (context_.options.dumpPackets)
-            std::println("[recv] state={} id=0x{:02x} size={}", static_cast<int>(context_.current), rawId, body.size());
+            std::println(
+                "[recv] state={} id=0x{:02x} size={}", static_cast<int>(context_.current), rawId,
+                body.size()
+            );
 
         if (transition.forward) {
             if (packetHandler_) {
@@ -224,9 +239,7 @@ namespace minelink::protocol {
 
     SessionFailure LoginSession::failure() const noexcept { return failure_; }
 
-    std::string_view LoginSession::dimensionType() const noexcept {
-        return context_.dimensionType;
-    }
+    std::string_view LoginSession::dimensionType() const noexcept { return context_.dimensionType; }
 
     std::string_view LoginSession::disconnectReason() const noexcept {
         return context_.disconnectReason;
@@ -240,4 +253,27 @@ namespace minelink::protocol {
         return context_.packetCounts;
     }
 
-}
+    void LoginSession::closeGracefully(std::chrono::milliseconds budget) {
+        if (context_.current == SessionPhase::Closed) return;
+
+        connection_.shutdownSend();  // 先告诉对端"我不再发了"
+
+        const auto deadline = std::chrono::steady_clock::now() + budget;
+        std::array<std::byte, 8192> scratch{};
+
+        while (std::chrono::steady_clock::now() < deadline) {
+            const auto got = connection_.readSome(scratch);
+
+            if (!got) {
+                // 超时只是"这 20ms 没数据"，必须继续等；Closed/Io 才收工
+                if (got.error() == NetError::Timeout) continue;
+                break;
+            }
+
+            if (*got == 0) break;  // 对端 FIN
+        }
+
+        context_.current = SessionPhase::Closed;
+    }
+
+}  // namespace minelink::protocol

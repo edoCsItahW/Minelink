@@ -66,9 +66,15 @@ export namespace minelink::protocol {
             keep_alive           = 0x15,
             position             = 0x17,
             position_look        = 0x18,
+            look                 = 0x19,
+            flying               = 0x1A,
+            block_dig            = 0x21,
+            held_item_slot       = 0x2C,
+            block_place          = 0x35,
         };
 
         enum class play_s2c : std::int32_t {
+            acknowledge_player_digging = 0x05,
             block_change                = 0x09,
             chunk_batch_finished        = 0x0C,
             chunk_batch_start           = 0x0D,
@@ -85,16 +91,12 @@ export namespace minelink::protocol {
         template<typename E>
         [[nodiscard]] consteval bool valuesUnique();
 
-        /// @brief 把原始整数 ID 归一化成强类型；不在该 ID 空间内返回 nullopt。
-        /// @note 不做 `static_cast<E>`：越界值是 UB，而服务端可以发任何字节。
         template<typename E>
         [[nodiscard]] constexpr std::optional<E> asId(std::int32_t raw) noexcept;
 
-        /// @brief 把强类型 ID 转成线上整数：只在"发出去 / 写日志"这两处需要。
         template<typename E>
         [[nodiscard]] constexpr std::int32_t idOf(E value) noexcept;
 
-        /// @brief 该 ID 空间里声明的包数；诊断/覆盖率用。
         template<typename E>
         [[nodiscard]] consteval std::size_t idCount();
 

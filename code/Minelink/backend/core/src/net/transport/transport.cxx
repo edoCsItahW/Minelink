@@ -15,8 +15,6 @@
  * */
 module net;
 
-import :transport.decl;
-
 namespace minelink::net {
 
     bool IConnection::readExact(std::span<std::byte> out) {
@@ -30,5 +28,7 @@ namespace minelink::net {
 
         return true;
     }
+
+    void IConnection::shutdownSend() noexcept {}
 
 }  // namespace minelink::net

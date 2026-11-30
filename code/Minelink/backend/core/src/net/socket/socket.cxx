@@ -16,8 +16,6 @@
 module net;
 
 import std;
-import :transport.decl;
-import :socket.decl;
 
 namespace minelink::net {
 
@@ -66,6 +64,10 @@ namespace minelink::net {
         }
 
         return true;
+    }
+
+    void TcpConnection::shutdownSend() noexcept {
+        if (handle_ >= 0) mlnSocketShutdown(handle_);
     }
 
     void TcpConnection::close() noexcept {
