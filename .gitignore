@@ -8,3 +8,6 @@
 # Node
 **/node_modules/
 **/pnpm-*.yaml
+
+# Scripts
+code/scripts/local-info.json

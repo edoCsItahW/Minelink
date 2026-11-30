@@ -1,0 +1,15 @@
+{
+    "Common": {
+        "rootDir": "..",
+        "generator": "Ninja",
+        "defines": {
+            "BUILD": "ON",
+            "GLOBAL_LANG": "zh-hans"
+        }
+    },
+    "Minelink_CLI": {
+        "buildDir": "cmake-build-gcc-debug",
+        "config": "Debug",
+        "target": "Minelink_CLI"
+    }
+}

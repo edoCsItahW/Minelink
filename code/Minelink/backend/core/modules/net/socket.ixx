@@ -6,16 +6,16 @@
 // permission, please contact the author: edocsitahw@qq.com
 
 /**
- * @file socket.decl.ixx
+ * @file socket.ixx
  * @author edocsitahw
  * @version 1.1
  * @date 2026/11/17 16:23
  * @brief
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-export module net:socket.decl;
+export module net:socket;
 
-import :transport.decl;
+import :transport;
 
 export namespace minelink::net {
 
@@ -33,6 +33,8 @@ export namespace minelink::net {
         bool writeAll(std::span<const std::byte> data) override;
 
         bool discard(std::size_t n) override;
+
+        void shutdownSend() noexcept override;
 
         void close() noexcept override;
 
@@ -56,6 +58,8 @@ export namespace minelink::net {
         std::ptrdiff_t mlnSocketWrite(std::intptr_t handle, const void* buffer, std::size_t size);
 
         void mlnSocketClose(std::intptr_t handle);
+
+        void mlnSocketShutdown(std::intptr_t handle);
 
         bool mlnSocketRuntimeInit();
 

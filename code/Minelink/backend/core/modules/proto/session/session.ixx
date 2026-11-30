@@ -20,6 +20,7 @@ import net;
 import :state;
 import :frame;
 import :frame_buffer;
+import :packet_ids;
 
 export namespace minelink::protocol {
 
@@ -43,6 +44,8 @@ export namespace minelink::protocol {
         [[nodiscard]] bool checkAlive(std::chrono::steady_clock::time_point now);
 
         [[nodiscard]] bool say(std::string_view message);
+
+        [[nodiscard]] bool send(v1_20_4::play_c2s id, std::span<const std::byte> body);
 
         [[nodiscard]] SessionPhase phase() const noexcept;
 
@@ -74,6 +77,8 @@ export namespace minelink::protocol {
         [[nodiscard]] bool drain();
 
         [[nodiscard]] bool fail(SessionFailure why);
+
+        void closeGracefully(std::chrono::milliseconds budget);
 
         net::IConnection& connection_;
         SessionContext context_;

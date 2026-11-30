@@ -75,14 +75,23 @@ export namespace minelink::cli {
                 std::define_static_array(std::meta::annotations_of(m));
 
             template for (constexpr auto a : annotations) {
-                if constexpr (std::meta::type_of(a) == ^^positional)
+                constexpr auto annType =
+                    std::meta::remove_cv(std::meta::dealias(std::meta::type_of(a)));
+
+                if constexpr (annType == ^^positional)
                     out.positionalIndex = std::meta::extract<positional>(a).index;
-                else if constexpr (std::meta::type_of(a) == ^^short_name)
+                else if constexpr (annType == ^^short_name)
                     out.shortName = std::define_static_string(
                         std::string{'-', std::meta::extract<short_name>(a).character}
                     );
-                else if constexpr (std::meta::type_of(a) == ^^help)
-                    out.help = std::string_view{std::meta::extract<help>(a).text};
+                else if constexpr (
+                    std::meta::has_template_arguments(annType)
+                    && std::meta::template_of(annType) == ^^help
+                ) {
+                    const auto obj = std::meta::extract<typename[:annType:]>(a);
+
+                    out.help = std::define_static_string(std::string_view{obj.text});
+                }
             }
 
             return out;

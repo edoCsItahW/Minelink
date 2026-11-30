@@ -19,7 +19,3 @@ export import :chunk;
 export import :model;
 export import :registry;
 export import :dimension;
-
-// 注意：**不要** `export import :block_table;`。那张 1058 项的 constexpr 表
-// 只有 `registry` 的实现单元需要（它已经私有 import），export 出去会把整张表
-// 带进每个 importer 的 BMI。

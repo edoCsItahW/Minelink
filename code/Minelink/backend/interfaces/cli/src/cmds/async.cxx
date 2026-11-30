@@ -28,15 +28,15 @@ namespace minelink::cli {
             std::string dimension;
             std::string phase;
             std::string failure;
-            int         seconds{};
+            int seconds{};
             std::uint64_t received{};
             std::uint64_t dispatched{};
             std::uint64_t ignored{};
             std::uint64_t chunks{};
             std::uint64_t failedChunks{};
-            double      x{};
-            double      y{};
-            double      z{};
+            double x{};
+            double y{};
+            double z{};
             std::int32_t health{};
             std::int32_t food{};
         };
@@ -80,16 +80,19 @@ namespace minelink::cli {
                 summary.health, summary.food
             );
             std::println(
-                "chunks={} failed={} dispatched={} ignored={}", summary.chunks, summary.failedChunks,
-                summary.dispatched, summary.ignored
+                "chunks={} failed={} dispatched={} ignored={}", summary.chunks,
+                summary.failedChunks, summary.dispatched, summary.ignored
             );
         }
 
     }  // namespace
 
     int runCmd(const AsyncCmd& command) {
-        auto session = CommandSession::open(command, std::chrono::milliseconds(20));
+        // 视距贯通到 BotConfig：Bot 每 2s 按这个半径淘汰区块。
+        const auto viewDistance =
+            static_cast<std::uint8_t>(std::clamp(command.viewDistance, 2, 32));
 
+        auto session = CommandSession::open(command, std::chrono::milliseconds(20), viewDistance);
         if (!session) {
             std::println(std::cerr, "连接失败: {}:{}", command.host, command.port);
 
@@ -102,15 +105,11 @@ namespace minelink::cli {
             return 1;
         }
 
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(command.seconds);
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::seconds(command.seconds);
 
-        while (std::chrono::steady_clock::now() < deadline) {
+        while (std::chrono::steady_clock::now() < deadline)
             if (!session->pump()) break;
-
-            if (!session->session().checkAlive(std::chrono::steady_clock::now())) break;
-
-            (void)session->evictIfDue(command.viewDistance + 1);
-        }
 
         const AsyncSummary summary = summarize(command, *session, command.seconds);
 
