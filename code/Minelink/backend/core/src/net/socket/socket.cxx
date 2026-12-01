@@ -24,6 +24,8 @@ namespace minelink::net {
 
     TcpConnection::~TcpConnection() { close(); }
 
+    std::intptr_t TcpConnection::nativeHandle() const noexcept { return handle_; }
+
     std::expected<std::size_t, NetError> TcpConnection::readSome(std::span<std::byte> out) {
         using enum NetError;
 
@@ -91,5 +93,15 @@ namespace minelink::net {
         return std::unique_ptr<IConnection>(new TcpConnection{handle});
     }
 
+    std::ptrdiff_t waitReadable(
+        std::span<const std::intptr_t> handles, std::chrono::milliseconds timeout,
+        std::span<std::uint8_t> readable
+    ) noexcept {
+        if (readable.size() < handles.size()) return -1;
+
+        return mlnSocketPoll(
+            handles.data(), handles.size(), static_cast<int>(timeout.count()), readable.data()
+        );
+    }
 
 }  // namespace minelink::net

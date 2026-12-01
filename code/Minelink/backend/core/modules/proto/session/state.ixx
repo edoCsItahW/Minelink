@@ -81,7 +81,7 @@ export namespace minelink::protocol {
 
         [[nodiscard]] virtual bool send(
             std::int32_t id, std::span<const std::byte> body
-        ) noexcept = 0;
+        ) = 0;
     };
 
     struct Transition {

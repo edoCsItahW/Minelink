@@ -78,9 +78,24 @@ export namespace minelink::cli {
 
     struct BotJumpCmd : CommonArgs {};
 
+    struct BotSpawnCmd : CommonArgs {
+        [[= positional{0}, = help{"Bot 数量"}]] int count                = 1;
+        [[= help{"运行时长（秒）"}]] int seconds                         = 60;
+        [[= help{"状态上报间隔（秒）"}]] int reportSeconds               = 10;
+        [[= help{"用户名前缀"}]] std::string prefix                      = "MineLinkBot";
+        [[= help{"服务器视距（2..32）"}]] int viewDistance               = 8;
+        [[= help{"读超时毫秒（1..200），越小越不阻塞"}]] int ioTimeoutMs = 5;
+    };
+
+    struct BotShellCmd : CommonArgs {
+        [[= help{"进入时预先启动的数量"}]] int count       = 0;
+        [[= help{"服务器视距（2..32）"}]] int viewDistance = 8;
+        [[= help{"读超时毫秒（1..200）"}]] int ioTimeoutMs = 5;
+    };
+
     using CommandVariant = std::variant<
         AsyncCmd, WorldGetCmd, BotSayCmd, BotGotoCmd, BotDigCmd, BotPlaceCmd, BotLookCmd,
-        BotJumpCmd>;
+        BotJumpCmd, BotSpawnCmd, BotShellCmd>;
 
     [[nodiscard]] int runCmd(const AsyncCmd& command);
 
@@ -97,5 +112,9 @@ export namespace minelink::cli {
     [[nodiscard]] int runCmd(const BotLookCmd& command);
 
     [[nodiscard]] int runCmd(const BotJumpCmd& command);
+
+    [[nodiscard]] int runCmd(const BotSpawnCmd& command);
+
+    [[nodiscard]] int runCmd(const BotShellCmd& command);
 
 }  // namespace minelink::cli

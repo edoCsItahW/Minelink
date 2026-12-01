@@ -28,6 +28,8 @@ export namespace minelink::net {
         TcpConnection(const TcpConnection&)            = delete ("");
         TcpConnection& operator=(const TcpConnection&) = delete ("");
 
+        [[nodiscard]] std::intptr_t nativeHandle() const noexcept override;
+
         std::expected<std::size_t, NetError> readSome(std::span<std::byte> out) override;
 
         bool writeAll(std::span<const std::byte> data) override;
@@ -47,6 +49,11 @@ export namespace minelink::net {
         std::chrono::milliseconds ioTimeout
     );
 
+    [[nodiscard]] std::ptrdiff_t waitReadable(
+        std::span<const std::intptr_t> handles, std::chrono::milliseconds timeout,
+        std::span<std::uint8_t> readable
+    ) noexcept;
+
     extern "C" {
 
         std::intptr_t mlnSocketConnect(
@@ -64,6 +71,10 @@ export namespace minelink::net {
         bool mlnSocketRuntimeInit();
 
         void mlnSocketRuntimeShutdown();
+
+        std::ptrdiff_t mlnSocketPoll(
+            const std::intptr_t* handles, std::size_t count, int timeoutMs, std::uint8_t* readable
+        );
     }
 
 }  // namespace minelink::net

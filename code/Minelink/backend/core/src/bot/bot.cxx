@@ -216,9 +216,12 @@ namespace minelink::bot {
     bool Bot::tick() {
         if (!pump()) return false;
 
-        if (!session_.checkAlive(std::chrono::steady_clock::now())) return false;
+        return advance(std::chrono::steady_clock::now());
+    }
 
-        const auto now = std::chrono::steady_clock::now();
+    bool Bot::advance(std::chrono::steady_clock::time_point now) {
+        if (!session_.checkAlive(now)) return false;
+
         if (now - lastStep_ >= step_interval) {
             lastStep_ = now;
             step();
@@ -228,6 +231,10 @@ namespace minelink::bot {
 
         return true;
     }
+
+    std::intptr_t Bot::nativeHandle() const noexcept { return connection_->nativeHandle(); }
+
+    void Bot::shutdownSend() noexcept { connection_->shutdownSend(); }
 
     void Bot::syncFromServer() {
         const auto& player = session_.player();
