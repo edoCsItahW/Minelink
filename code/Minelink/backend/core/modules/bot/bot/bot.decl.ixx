@@ -79,6 +79,12 @@ export namespace minelink::bot {
 
         [[nodiscard]] bool tick();
 
+        [[nodiscard]] bool advance(std::chrono::steady_clock::time_point now);
+
+        [[nodiscard]] std::intptr_t nativeHandle() const noexcept;
+
+        void shutdownSend() noexcept;
+
         [[nodiscard]] bool waitFor(protocol::SessionPhase target, std::chrono::seconds limit);
 
         [[nodiscard]] bool waitForJoined(std::chrono::seconds limit);

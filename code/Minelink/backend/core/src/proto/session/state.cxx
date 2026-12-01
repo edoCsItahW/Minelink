@@ -121,12 +121,12 @@ namespace minelink::protocol {
             if (!sendFlat(
                     out, idOf(play_c2s::position_look),
                     c2s::position_look{
-                        .x     = context.player.x,
-                        .y     = context.player.y,
-                        .z     = context.player.z,
-                        .yaw   = context.player.yaw,
-                        .pitch = context.player.pitch,
-                        .flags = 0x01,  // on ground
+                        .x         = context.player.x,
+                        .y         = context.player.y,
+                        .z         = context.player.z,
+                        .yaw       = context.player.yaw,
+                        .pitch     = context.player.pitch,
+                        .on_ground = 0x01,  // on ground
                     }
                 ))
                 return fail(SessionFailure::SendFailed);

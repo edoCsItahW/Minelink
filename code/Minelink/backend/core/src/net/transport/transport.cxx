@@ -31,4 +31,6 @@ namespace minelink::net {
 
     void IConnection::shutdownSend() noexcept {}
 
+    std::intptr_t IConnection::nativeHandle() const noexcept { return -1; }
+
 }  // namespace minelink::net

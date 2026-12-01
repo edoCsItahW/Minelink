@@ -39,6 +39,8 @@ export namespace minelink::net {
 
         [[nodiscard]] virtual bool discard(std::size_t n) = 0;
 
+        virtual std::intptr_t nativeHandle() const noexcept;
+
         virtual void shutdownSend() noexcept;
 
         virtual void close() noexcept = 0;

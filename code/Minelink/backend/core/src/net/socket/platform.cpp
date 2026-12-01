@@ -42,6 +42,7 @@
 
 #endif
 
+#include <vector>
 
 namespace minelink::net {
 
@@ -278,6 +279,52 @@ namespace minelink::net {
 #ifdef _WIN32
             WSACleanup();
 #endif
+        }
+
+        std::ptrdiff_t mlnSocketPoll(
+            const std::intptr_t* handles, std::size_t count, int timeoutMs, std::uint8_t* readable
+        ) {
+            if (count == 0) return 0;
+
+#ifdef _WIN32
+            constexpr short read_bits = POLLRDNORM;
+
+            std::vector<WSAPOLLFD> fds(count);
+
+            for (std::size_t i = 0; i < count; ++i) {
+                fds[i].fd      = static_cast<SOCKET>(handles[i]);
+                fds[i].events  = read_bits;
+                fds[i].revents = 0;
+            }
+
+            const int ready = ::WSAPoll(fds.data(), static_cast<ULONG>(count), timeoutMs);
+#else
+            constexpr short read_bits = POLLIN;
+
+            std::vector<pollfd> fds(count);
+
+            for (std::size_t i = 0; i < count; ++i) {
+                fds[i].fd      = static_cast<int>(handles[i]);
+                fds[i].events  = read_bits;
+                fds[i].revents = 0;
+            }
+
+            const int ready = ::poll(fds.data(), static_cast<nfds_t>(count), timeoutMs);
+#endif
+
+            if (ready == 0) return 0;
+
+#ifndef _WIN32
+            if (ready < 0) {
+                if (errno == EINTR) return 0;  // 被打断不是故障
+                return -1;
+            }
+#endif
+
+            for (std::size_t i = 0; i < count; ++i)
+                readable[i] = (fds[i].revents & (read_bits | POLLERR | POLLHUP | POLLNVAL)) ? 1 : 0;
+
+            return ready;
         }
     }
 
